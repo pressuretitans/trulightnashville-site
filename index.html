@@ -494,7 +494,7 @@ tp[0].decode().catch(()=>{}).then(()=>tdraw(0,0,0,1));
 }
 const live=/(^|\.)trulightnashville\.com$|\.github\.io$/.test(location.hostname);
 if(/[?&]sent=1/.test(location.search))$('qmsg').textContent="Thanks! Your request was sent. We'll call or text you soon.";
-const W3F='';
+const W3F='';const GAS='https://script.google.com/macros/s/AKfycbxW3v5O9UYVQ5SQl4PcVEQd9IUP0qwPPEsET4H4f3wYX8aB6wHC6y5_gZgX_H8f5rHr/exec';
 async function send(f){const m=$('qmsg'),b=f.querySelector('button[type=submit]'),v=id=>$(id).value.trim();
 if(f.elements._honey.value)return;
 b.disabled=true;m.textContent='Sending…';
@@ -502,8 +502,8 @@ const d={};new FormData(f).forEach((val,k)=>{if(k[0]!=='_'&&val)d[k]=val});
 const subj=f.elements._subject.value;let url;
 if(W3F){url='https://api.web3forms.com/submit';Object.assign(d,{access_key:W3F,subject:subj,from_name:'TruLight Nashville website'})}
 else{url=f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/');Object.assign(d,{_subject:subj,_template:'table',_cc:f.elements._cc.value})}
-const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);let ok=false;
-try{const r=await fetch(url,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
+const c=new AbortController(),t=setTimeout(()=>c.abort(),GAS?12000:7000);let ok=false;
+try{if(GAS){const r=await fetch(GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}else{const r=await fetch(url,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}}catch(_){}
 clearTimeout(t);b.disabled=false;
 if(ok){m.textContent="Thanks! Your request was sent. We'll call or text you soon.";f.reset();return}
 const body='Free mockup request\nName: '+v('f-name')+'\nPhone: '+v('f-phone')+'\nAddress: '+v('f-address')+(v('f-notes')?'\n'+v('f-notes'):'');
