@@ -212,7 +212,18 @@ footer .links a{color:#c3cad6;text-decoration:none}footer .links a:hover{color:v
 const $=id=>document.getElementById(id);
 const live=/(^|\.)trulightnashville\.com$|\.github\.io$/.test(location.hostname);
 if(/[?&]sent=1/.test(location.search))$('qmsg').textContent="Thanks! Your request was sent. We'll call or text you soon.";
-$('qform').addEventListener('submit',e=>{if(live){$('qmsg').textContent='Sending…';return}e.preventDefault();const v=id=>$(id).value.trim();const body=`Name: ${v('f-name')}\nPhone: ${v('f-phone')}\nAddress: ${v('f-address')}\n\n${v('f-notes')}`;$('qmsg').textContent="Your email app should open with your request filled in. If it doesn't, call or text (615) 576-0797 or email pmokllc@gmail.com.";location.href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Free quote request - '+v('f-name'))+'&body='+encodeURIComponent(body)});
+async function send(f){const m=$('qmsg'),b=f.querySelector('button[type=submit]'),v=id=>$(id).value.trim();
+if(f.elements._honey.value)return;
+b.disabled=true;m.textContent='Sending…';
+const d={};new FormData(f).forEach((val,k)=>{if(k!=='_next'&&k!=='_honey')d[k]=val});
+const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let ok=false;
+try{const r=await fetch(f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/'),{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
+clearTimeout(t);b.disabled=false;
+if(ok){m.textContent="Thanks! Your request was sent. We'll call or text you soon.";f.reset();return}
+const body='Free mockup request\nName: '+v('f-name')+'\nPhone: '+v('f-phone')+'\nAddress: '+v('f-address')+(v('f-notes')?'\n'+v('f-notes'):'');
+const a=document.createElement('a');a.className='btn';a.style.margin='10px 0';a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead';
+m.replaceChildren("That didn't send from our end. Tap the button to text us the same details, or call (615) 576-0797.",document.createElement('br'),a)}
+$('qform').addEventListener('submit',e=>{if(live){e.preventDefault();send(e.target);return}e.preventDefault();const v=id=>$(id).value.trim();const body=`Name: ${v('f-name')}\nPhone: ${v('f-phone')}\nAddress: ${v('f-address')}\n\n${v('f-notes')}`;$('qmsg').textContent="Your email app should open with your request filled in. If it doesn't, call or text (615) 576-0797 or email pmokllc@gmail.com.";location.href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Free quote request - '+v('f-name'))+'&body='+encodeURIComponent(body)});
 }
 </script>
 </body>
