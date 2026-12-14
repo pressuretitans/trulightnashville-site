@@ -38,6 +38,14 @@ section{padding:72px 0}
 .btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .n{fill:var(--navy)}.g{fill:#faaf40}.w{fill:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+@media (pointer:coarse){.mouse-only{display:none!important}}
+@media not all and (pointer:coarse){.touch-only{display:none!important}}
+.textbox{display:grid;gap:10px;margin:18px 0 24px;padding:18px;border:2px solid var(--gold);border-radius:14px;background:#fff}
+.textbox .btn{width:100%;min-height:54px;font-size:16px;white-space:normal;text-align:center}
+.textbox p{margin:0;font-size:15px;line-height:1.45}
+.textbox .or{font-weight:700}
+.smslink{display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;font-size:16px}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "HomeAndConstructionBusiness", "@id": "https://trulightnashville.com/#business", "name": "TruLight Nashville", "url": "https://trulightnashville.com/", "telephone": "+1-615-576-0797", "email": "pmokllc@gmail.com", "sameAs": ["https://www.facebook.com/trulightnashville", "https://www.instagram.com/trulightnashville"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What are permanent Christmas lights?", "acceptedAnswer": {"@type": "Answer", "text": "They're LED lights in a low-profile aluminum track that mounts under your eaves and behind your trim. They stay up all year, and you control them from an app: warm white every night, colors for holidays and game days."}}, {"@type": "Question", "name": "How much do they cost?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on how long your roofline is and how many zones you want. We measure at your home and give you a written quote, and you get a free mockup of your house first. Installs booked by January 31, 2027 get $500 off."}}, {"@type": "Question", "name": "Can you see them during the day?", "acceptedAnswer": {"@type": "Answer", "text": "Barely. The track matches your trim color, and from the ground you see only the small lens face of each light. Nothing goes through your gutters."}}, {"@type": "Question", "name": "Do I need HOA approval?", "acceptedAnswer": {"@type": "Answer", "text": "Every HOA sets its own rules, and many review exterior changes before they go up. Before we install, we'll give you photos and the product specs to send with your architectural review request."}}, {"@type": "Question", "name": "Can I install it myself?", "acceptedAnswer": {"@type": "Answer", "text": "Some TruLight dealers sell DIY kits, but DIY kits aren't covered by TruLight's warranty. Dealer-installed systems are."}}, {"@type": "Question", "name": "How many colors are there?", "acceptedAnswer": {"@type": "Answer", "text": "About 16 million colors, plus dedicated warm white and pure white. Each light has six LEDs: three for color and three warm white, so the everyday white looks like real white light."}}, {"@type": "Question", "name": "Can I light the front and back differently?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Each zone runs its own pattern at the same time, and every light can be set on its own."}}, {"@type": "Question", "name": "Does it work with Alexa, Google or Siri?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Link Alexa, Google Assistant or Siri Shortcuts in the app and control the lights by voice."}}, {"@type": "Question", "name": "What Wi-Fi does it need? Is there a monthly fee?", "acceptedAnswer": {"@type": "Answer", "text": "The control box connects over 2.4 GHz Wi-Fi. The app works on iPhone and Android, and there's no monthly fee."}}, {"@type": "Question", "name": "Can the lights sync to music?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Music sync is built into every controller over Bluetooth. It plays songs you own, not streams from Spotify or Apple Music."}}, {"@type": "Question", "name": "Can it work as security lighting?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add motion sensors and a zone switches to bright white when someone walks up, then goes back to your display about two minutes after the motion stops."}}, {"@type": "Question", "name": "Do they stay up all year? What about weather?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, they stay up. The lights are rated IP67 and the control box is rated for outdoor use."}}, {"@type": "Question", "name": "How long do they last?", "acceptedAnswer": {"@type": "Answer", "text": "TruLight rates the LEDs for 100,000 hours, which it puts at roughly 30 to 35 years at eight hours a night."}}, {"@type": "Question", "name": "What's the warranty?", "acceptedAnswer": {"@type": "Answer", "text": "TruLight's limited lifetime warranty covers dealer-installed systems. For the first five years, the lights and control box are replaced in full. After that, the lights are prorated. It has to be registered within 30 days of install, and it doesn't cover storm damage or power surges."}}, {"@type": "Question", "name": "What happens if one light goes out?", "acceptedAnswer": {"@type": "Answer", "text": "A backup data line keeps the rest of the run working. Call or text us and we'll take a look."}}, {"@type": "Question", "name": "Where does the control box go?", "acceptedAnswer": {"@type": "Answer", "text": "Usually in the garage, or in a discreet spot outside."}}, {"@type": "Question", "name": "What does it cost to run?", "acceptedAnswer": {"@type": "Answer", "text": "Not much. They're LEDs, and sunset timers keep them on only when you want. We'll go over it for your home when we quote."}}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TruLight Nashville", "item": "https://trulightnashville.com/"}, {"@type": "ListItem", "position": 2, "name": "FAQ", "item": "https://trulightnashville.com/permanent-lighting-faq.html"}]}]}</script>
 </head>
@@ -83,7 +91,7 @@ section{padding:72px 0}
       <span class="eyebrow">TruLight Nashville · FAQ</span>
       <h1>Permanent lights, answered</h1>
       <p class="lead">Straight answers about TruLight permanent roofline lighting, from what it costs to what happens if a light goes out.</p>
-      <div class="cta"><a class="btn" href="#quote">Get a free mockup</a><a class="plain" href="tel:+16155760797">Call or text (615) 576-0797</a></div>
+      <div class="cta"><a class="btn touch-only" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Text us a photo of your house</a><a class="btn mouse-only" href="#quote">Get a free mockup</a><a class="plain" href="tel:+16155760797">Call or text (615) 576-0797</a></div>
     </div>
     <figure><img src="img/scene-warm-white.jpg" alt="A home lit in warm white by TruLight roofline lights, seen from above at night" width="760" height="570" fetchpriority="high"><figcaption class="ph">Photo: a TruLight install by another authorized dealer.</figcaption></figure>
   </div>
@@ -151,6 +159,7 @@ textarea{min-height:110px;resize:vertical}
       <span class="eyebrow">Free mockup</span>
       <h2>See your house lit up first</h2>
       <p class="intro">Send your address and we'll send back a free mockup of your house with permanent lights, then set up a time to measure. Founding offer: $500 off installs booked by January 31, 2027.</p>
+      <div class="textbox touch-only"><a class="btn" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Text us a photo of your house</a><p>Fastest way to get your free mockup. Attach a photo of the front of your house, or just send your address, and we'll text it back.</p><p class="or">Or fill in the form:</p></div>
       <form id="qform" action="https://formsubmit.co/pmokllc@gmail.com" method="POST">
         <input type="hidden" name="_subject" value="New quote request from trulightnashville.com (FAQ page)">
         <input type="hidden" name="_template" value="table">
@@ -168,7 +177,7 @@ textarea{min-height:110px;resize:vertical}
       </form>
     </div>
     <div class="contact">
-      <div><span>Call or text</span><b><a href="tel:+16155760797">(615) 576-0797</a></b></div>
+      <div><span>Call or text</span><b><a href="tel:+16155760797">(615) 576-0797</a></b><a class="smslink touch-only" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Tap to text us a photo</a></div>
       <div><span>Email</span><b><a href="mailto:pmokllc@gmail.com">pmokllc@gmail.com</a></b></div>
       <div><span>Serving</span><b>Franklin, Brentwood, Spring Hill, Nolensville, Thompson's Station and the Nashville area</b></div>
     </div>
@@ -212,17 +221,23 @@ footer .links a{color:#c3cad6;text-decoration:none}footer .links a:hover{color:v
 const $=id=>document.getElementById(id);
 const live=/(^|\.)trulightnashville\.com$|\.github\.io$/.test(location.hostname);
 if(/[?&]sent=1/.test(location.search))$('qmsg').textContent="Thanks! Your request was sent. We'll call or text you soon.";
+const W3F='';
 async function send(f){const m=$('qmsg'),b=f.querySelector('button[type=submit]'),v=id=>$(id).value.trim();
 if(f.elements._honey.value)return;
 b.disabled=true;m.textContent='Sending…';
-const d={};new FormData(f).forEach((val,k)=>{if(k!=='_next'&&k!=='_honey')d[k]=val});
-const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let ok=false;
-try{const r=await fetch(f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/'),{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
+const d={};new FormData(f).forEach((val,k)=>{if(k[0]!=='_'&&val)d[k]=val});
+const subj=f.elements._subject.value;let url;
+if(W3F){url='https://api.web3forms.com/submit';Object.assign(d,{access_key:W3F,subject:subj,from_name:'TruLight Nashville website'})}
+else{url=f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/');Object.assign(d,{_subject:subj,_template:'table',_cc:f.elements._cc.value})}
+const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);let ok=false;
+try{const r=await fetch(url,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
 clearTimeout(t);b.disabled=false;
 if(ok){m.textContent="Thanks! Your request was sent. We'll call or text you soon.";f.reset();return}
 const body='Free mockup request\nName: '+v('f-name')+'\nPhone: '+v('f-phone')+'\nAddress: '+v('f-address')+(v('f-notes')?'\n'+v('f-notes'):'');
-const a=document.createElement('a');a.className='btn';a.style.margin='10px 0';a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead';
-m.replaceChildren("That didn't send from our end. Tap the button to text us the same details, or call (615) 576-0797.",document.createElement('br'),a)}
+const touch=matchMedia('(pointer:coarse)').matches,a=document.createElement('a');a.className='btn';a.style.margin='10px 0';
+if(touch){a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead'}
+else{a.href='mailto:'+f.getAttribute('action').split('/').pop()+'?subject='+encodeURIComponent('Free mockup request - '+v('f-name'))+'&body='+encodeURIComponent(body);a.textContent='Email my request instead'}
+m.replaceChildren("That didn't send from our end. "+(touch?'Tap the button to text us the same details, or call (615) 576-0797.':'Click the button to email us the same details, or call or text (615) 576-0797.'),document.createElement('br'),a)}
 $('qform').addEventListener('submit',e=>{if(live){e.preventDefault();send(e.target);return}e.preventDefault();const v=id=>$(id).value.trim();const body=`Name: ${v('f-name')}\nPhone: ${v('f-phone')}\nAddress: ${v('f-address')}\n\n${v('f-notes')}`;$('qmsg').textContent="Your email app should open with your request filled in. If it doesn't, call or text (615) 576-0797 or email pmokllc@gmail.com.";location.href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Free quote request - '+v('f-name'))+'&body='+encodeURIComponent(body)});
 }
 </script>

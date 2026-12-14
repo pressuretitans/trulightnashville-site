@@ -41,6 +41,14 @@ section{padding:84px 0}
 .btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .n{fill:var(--navy)}.g{fill:#faaf40}.w{fill:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+@media (pointer:coarse){.mouse-only{display:none!important}}
+@media not all and (pointer:coarse){.touch-only{display:none!important}}
+.textbox{display:grid;gap:10px;margin:18px 0 24px;padding:18px;border:2px solid var(--gold);border-radius:14px;background:#fff}
+.textbox .btn{width:100%;min-height:54px;font-size:16px;white-space:normal;text-align:center}
+.textbox p{margin:0;font-size:15px;line-height:1.45}
+.textbox .or{font-weight:700}
+.smslink{display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;font-size:16px}
 </style>
 </head>
 <body>
@@ -121,7 +129,7 @@ section{padding:84px 0}
         <div class="hint" id="hint"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2v9M3 7.5 7 11.5 11 7.5"/></svg>Scroll slowly to change the lights</div>
         <ol class="hol" id="hol"></ol>
         <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-        <div class="cta"><a class="btn" href="#quote">Get a free mockup</a><a class="plain" href="tel:+16155760797">Call or text (615) 576-0797</a></div>
+        <div class="cta"><a class="btn touch-only" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Text us a photo of your house</a><a class="btn mouse-only" href="#quote">Get a free mockup</a><a class="plain" href="tel:+16155760797">Call or text (615) 576-0797</a></div>
       </div>
     </div>
   </div>
@@ -310,6 +318,7 @@ textarea{min-height:110px;resize:vertical}
       <span class="eyebrow">Free quote</span>
       <h2>See your house lit up first</h2>
       <p class="intro">Send your address and we'll send back a free mockup of your house with permanent lights, then set up a time to measure. Founding offer: $500 off installs booked by January 31, 2027.</p>
+      <div class="textbox touch-only"><a class="btn" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Text us a photo of your house</a><p>Fastest way to get your free mockup. Attach a photo of the front of your house, or just send your address, and we'll text it back.</p><p class="or">Or fill in the form:</p></div>
       <form id="qform" action="https://formsubmit.co/pmokllc@gmail.com" method="POST">
         <input type="hidden" name="_subject" value="New quote request from trulightnashville.com">
         <input type="hidden" name="_template" value="table">
@@ -326,7 +335,7 @@ textarea{min-height:110px;resize:vertical}
       </form>
     </div>
     <div class="contact">
-      <div><span>Call or text</span><b><a href="tel:+16155760797">(615) 576-0797</a></b></div>
+      <div><span>Call or text</span><b><a href="tel:+16155760797">(615) 576-0797</a></b><a class="smslink touch-only" href="sms:+16155760797?&amp;body=Hi%20Michael%2C%20I%27d%20like%20a%20free%20mockup%20of%20my%20house%20with%20permanent%20lights.%20My%20address%20is%20">Tap to text us a photo</a></div>
       <div><span>Email</span><b><a href="mailto:pmokllc@gmail.com">pmokllc@gmail.com</a></b></div>
       <div><span>Serving</span><b>Franklin, Brentwood, Spring Hill, Nolensville, Thompson's Station and the Nashville area</b></div>
     </div>
@@ -485,17 +494,23 @@ tp[0].decode().catch(()=>{}).then(()=>tdraw(0,0,0,1));
 }
 const live=/(^|\.)trulightnashville\.com$|\.github\.io$/.test(location.hostname);
 if(/[?&]sent=1/.test(location.search))$('qmsg').textContent="Thanks! Your request was sent. We'll call or text you soon.";
+const W3F='';
 async function send(f){const m=$('qmsg'),b=f.querySelector('button[type=submit]'),v=id=>$(id).value.trim();
 if(f.elements._honey.value)return;
 b.disabled=true;m.textContent='Sending…';
-const d={};new FormData(f).forEach((val,k)=>{if(k!=='_next'&&k!=='_honey')d[k]=val});
-const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let ok=false;
-try{const r=await fetch(f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/'),{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
+const d={};new FormData(f).forEach((val,k)=>{if(k[0]!=='_'&&val)d[k]=val});
+const subj=f.elements._subject.value;let url;
+if(W3F){url='https://api.web3forms.com/submit';Object.assign(d,{access_key:W3F,subject:subj,from_name:'TruLight Nashville website'})}
+else{url=f.getAttribute('action').replace('formsubmit.co/','formsubmit.co/ajax/');Object.assign(d,{_subject:subj,_template:'table',_cc:f.elements._cc.value})}
+const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);let ok=false;
+try{const r=await fetch(url,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});const j=await r.json();ok=r.ok&&String(j.success)==='true'}catch(_){}
 clearTimeout(t);b.disabled=false;
 if(ok){m.textContent="Thanks! Your request was sent. We'll call or text you soon.";f.reset();return}
 const body='Free mockup request\nName: '+v('f-name')+'\nPhone: '+v('f-phone')+'\nAddress: '+v('f-address')+(v('f-notes')?'\n'+v('f-notes'):'');
-const a=document.createElement('a');a.className='btn';a.style.margin='10px 0';a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead';
-m.replaceChildren("That didn't send from our end. Tap the button to text us the same details, or call (615) 576-0797.",document.createElement('br'),a)}
+const touch=matchMedia('(pointer:coarse)').matches,a=document.createElement('a');a.className='btn';a.style.margin='10px 0';
+if(touch){a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead'}
+else{a.href='mailto:'+f.getAttribute('action').split('/').pop()+'?subject='+encodeURIComponent('Free mockup request - '+v('f-name'))+'&body='+encodeURIComponent(body);a.textContent='Email my request instead'}
+m.replaceChildren("That didn't send from our end. "+(touch?'Tap the button to text us the same details, or call (615) 576-0797.':'Click the button to email us the same details, or call or text (615) 576-0797.'),document.createElement('br'),a)}
 $('qform').addEventListener('submit',e=>{if(live){e.preventDefault();send(e.target);return}e.preventDefault();const v=id=>$(id).value.trim();const body=`Name: ${v('f-name')}\nPhone: ${v('f-phone')}\nAddress: ${v('f-address')}\n\n${v('f-notes')}`;const href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Free quote request - '+v('f-name'))+'&body='+encodeURIComponent(body);$('qmsg').textContent="Your email app should open with your request filled in. If it doesn't, call or text (615) 576-0797 or email pmokllc@gmail.com.";location.href=href});
 }
 </script>
