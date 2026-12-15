@@ -50,7 +50,7 @@ function render(){
   const a=steps[clamp(i,0,MAX)],b=steps[clamp(i+1,0,MAX)];
   const op=new Array(screens.length).fill(0),sc=new Array(screens.length).fill(1);
   if(a[0]===b[0]||t===0){op[a[0]]=1}
-  else{const e=smooth(t);op[a[0]]=1-e;op[b[0]]=e;sc[a[0]]=1-.03*e;sc[b[0]]=1.04-.04*e}
+  else{const e=smooth(t);op[a[0]]=1-e;op[b[0]]=e}
   screens.forEach((s,k)=>{const o=op[k];s.style.opacity=o.toFixed(3);s.style.visibility=o>0.001?'visible':'hidden';s.style.transform=sc[k]===1?'':'scale('+sc[k].toFixed(4)+')'});
   /* hero: dusk -> lights on, follows the scroll */
   if(hero){const h=clamp(pos-first[screens.indexOf(hero)],0,1);hero.style.setProperty('--h',h.toFixed(3))}
@@ -132,6 +132,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const nv=$('.nav');if(nv)nv.classList.remove('open');goTo(first[i])});
 
 addEventListener('hashchange',()=>{const i=screens.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&steps[Math.round(pos)][0]!==i)goTo(first[i])});
+/* desktop: shrink a screen's content slightly if it would otherwise need its own scrolling */
+function fitScreens(){screens.forEach(s=>{const y=s.querySelector('.scroll-y');if(!y)return;
+  let f=y.querySelector(':scope>.fit');if(!f){f=document.createElement('div');f.className='fit';while(y.firstChild)f.appendChild(y.firstChild);y.appendChild(f)}
+  f.style.zoom='';if(innerWidth<=860)return;
+  const over=y.scrollHeight-y.clientHeight;if(over>1)f.style.zoom=Math.max(.72,(y.clientHeight-6)/y.scrollHeight).toFixed(3)})}
+fitScreens();addEventListener('resize',fitScreens);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitScreens);addEventListener('load',fitScreens);
 const start=location.hash?screens.findIndex(s=>s.id===location.hash.slice(1)):-1;
 pos=base=start>0?first[start]:0;render();
 })();
