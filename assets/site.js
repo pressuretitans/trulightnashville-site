@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DECK=document.documentElement.classList.contains('deck');
+const root=document.documentElement,DECK=root.classList.contains('deck');
 
 /* Header + menu */
 const top=$('.top');
@@ -109,23 +109,50 @@ if(map){const card=$('.town-card'),towns=JSON.parse(map.dataset.towns);
 
 /* Quote form -> Google Apps Script (Sheet + phone alert) */
 const GAS='https://script.google.com/macros/s/AKfycbxW3v5O9UYVQ5SQl4PcVEQd9IUP0qwPPEsET4H4f3wYX8aB6wHC6y5_gZgX_H8f5rHr/exec';
+/* Quick quote: tap an answer to move on; Back steps back. Without JS every step simply shows. */
+$$('form.qq').forEach(f=>{
+  f.classList.add('js');
+  const steps=[...f.querySelectorAll('.qq-s')],n=f.querySelector('.qq-n b'),bar=f.querySelector('.qq-bar i');let cur=0;
+  const go=i=>{cur=Math.max(0,Math.min(steps.length-1,i));steps.forEach((s,k)=>s.classList.toggle('on',k===cur));
+    if(n)n.textContent=cur+1;if(bar)bar.style.transform='scaleX('+((cur+1)/steps.length)+')';
+    if(cur===steps.length-1&&!matchMedia('(pointer:coarse)').matches){const nm=f.elements.name;nm&&setTimeout(()=>nm.focus(),250)}};
+  f.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('input[type=radio]');if(!r)return;
+    const k=steps.indexOf(r.closest('.qq-s'));if(k===cur)setTimeout(()=>go(cur+1),200)});
+  f.querySelectorAll('.qq-back').forEach(b=>b.addEventListener('click',()=>go(cur-1)));
+  f._qqgo=go;go(0);
+});
+/* "Get a quote" buttons open the quick quote pop-up wherever you are (falls back to the #quote section) */
+const sheet=document.getElementById('qqsheet');
+if(sheet&&typeof sheet.showModal==='function'){
+  const close=()=>{sheet.close()};
+  sheet.addEventListener('close',()=>root.classList.remove('qq-open'));
+  sheet.querySelector('.qq-x').addEventListener('click',close);
+  sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
+  ['wheel','touchstart','touchmove','keydown'].forEach(t=>sheet.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||sheet.contains(a))return;
+    const h=a.getAttribute('href');if(h!=='#quote'&&h!=='/#quote')return;
+    e.preventDefault();e.stopPropagation();const f=sheet.querySelector('form');f.classList.remove('done');f._qqgo&&f._qqgo(0);
+    root.classList.add('qq-open');sheet.showModal();const nav=document.getElementById('nav');nav&&nav.classList.remove('open')},true);
+}
 $$('form.qform').forEach(f=>{
   const m=f.querySelector('.msg');
   f.addEventListener('submit',async e=>{e.preventDefault();
     if(f.elements._honey&&f.elements._honey.value)return;
     const b=f.querySelector('button[type=submit]');b.disabled=true;m.textContent='Sending…';
     const d={};new FormData(f).forEach((v,k)=>{if(k[0]!=='_'&&String(v).trim())d[k]=String(v).trim()});
-    d.page=(f.dataset.page||location.pathname)+(SRC?' | via '+SRC:'');
+    const cv=f.elements._cover&&f.elements._cover.value,st=f.elements._stories&&f.elements._stories.value;
+    if(cv||st){const q='Quick quote: '+[cv,st].filter(Boolean).join(' · ');d.notes=d.notes?q+' | '+d.notes:q}
+    d.page=(f.dataset.page||location.pathname+(f.closest('dialog')?' (quick quote pop-up)':''))+(SRC?' | via '+SRC:'');
     const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);let ok=false;
     try{const r=await fetch(f.dataset.endpoint||GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}catch(_){}
     clearTimeout(t);b.disabled=false;
-    if(ok){m.textContent="Got it! Michael will call or text you shortly from (615) 576-0797.";f.reset();
+    if(ok){m.textContent="Got it! Michael will text you from (615) 576-0797 with your quote.";f.reset();f.classList.add('done');
       try{window.dataLayer&&dataLayer.push({event:'lead'})}catch(_){}
-      try{window.fbq&&fbq('track','Lead',{content_name:'Free mockup request'},{eventID:'web-lead-'+Date.now()})}catch(_){};return}
-    const body='Free mockup request\nName: '+(d.name||'')+'\nPhone: '+(d.phone||'')+'\nAddress: '+(d.address||'')+(d.notes?'\n'+d.notes:'');
+      try{window.fbq&&fbq('track','Lead',{content_name:'Quote request'},{eventID:'web-lead-'+Date.now()})}catch(_){};return}
+    const body='Quote request\nName: '+(d.name||'')+'\nPhone: '+(d.phone||'')+'\nAddress: '+(d.address||'')+(d.notes?'\n'+d.notes:'');
     const touch=matchMedia('(pointer:coarse)').matches,a=document.createElement('a');a.className='btn';a.style.marginTop='10px';
     if(touch){a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead'}
-    else{a.href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Free mockup request - '+(d.name||''))+'&body='+encodeURIComponent(body);a.textContent='Email my request instead'}
+    else{a.href='mailto:pmokllc@gmail.com?subject='+encodeURIComponent('Quote request - '+(d.name||''))+'&body='+encodeURIComponent(body);a.textContent='Email my request instead'}
     m.replaceChildren("That didn't go through on our end. "+(touch?'Tap below to text the same details, or call (615) 576-0797.':'Click below to email the same details, or call or text (615) 576-0797.'),document.createElement('br'),a)});
 });
 
