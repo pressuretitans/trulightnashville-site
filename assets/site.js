@@ -1,3 +1,7 @@
+/* where this visitor came from (first page of the visit): referrer host and utm tags only */
+const SRC=(()=>{try{let v=sessionStorage.getItem('tl_src');if(v===null){const q=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):'';
+  const u=[q.get('utm_source'),q.get('utm_medium'),q.get('utm_campaign')].filter(Boolean).join('/');
+  v=u||(r&&r!==location.hostname?r:'direct');sessionStorage.setItem('tl_src',v)}return v}catch(_){return ''}})();
 /* TruLight Nashville — interactions. Vanilla JS, no libraries. */
 (function(){
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -111,7 +115,7 @@ $$('form.qform').forEach(f=>{
     if(f.elements._honey&&f.elements._honey.value)return;
     const b=f.querySelector('button[type=submit]');b.disabled=true;m.textContent='Sending…';
     const d={};new FormData(f).forEach((v,k)=>{if(k[0]!=='_'&&String(v).trim())d[k]=String(v).trim()});
-    d.page=f.dataset.page||location.pathname;
+    d.page=(f.dataset.page||location.pathname)+(SRC?' | via '+SRC:'');
     const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);let ok=false;
     try{const r=await fetch(f.dataset.endpoint||GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}catch(_){}
     clearTimeout(t);b.disabled=false;
