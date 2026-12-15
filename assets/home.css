@@ -189,3 +189,18 @@ html:not(.deck) .holidays .frames img:first-child{opacity:1}
 .spec-wrap>.ledmap{grid-column:2;grid-row:1 / span 2;align-self:center}
 .spec-wrap>.spec-stats{grid-column:1}
 @media (max-width:860px){.spec-wrap{grid-template-columns:1fr}.spec-wrap>.ledmap,.spec-wrap>.spec-stats{grid-column:1;grid-row:auto}}
+
+/* Phone mode (html.flow): a normal scrolling page, so no section scrolls inside a box.
+   The hero and the holiday wipe sit in tall sections; their .pin stays on screen while they play. */
+html.flow .screen{padding:74px 0 56px}
+html.flow .screen .scroll-y{max-height:none;overflow:visible;padding-right:0}
+html.flow .hero,html.flow .holidays{display:block;padding:0;min-height:0;overflow:visible}
+html.flow .hero{height:170vh;height:170svh}
+html.flow .holidays{height:320vh;height:320svh}
+html.flow .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex}
+html.flow .hero .pin{align-items:flex-end;padding:74px 0 96px}
+html.flow .holidays .pin{align-items:stretch;padding:74px 0 64px}
+html.flow .hero .lit{display:grid}
+html.flow .holidays .frames img{opacity:1}
+html.flow .holidays .frames img:not(:first-child){clip-path:inset(0 100% 0 0)}
+html.flow .screen+.screen{box-shadow:0 -24px 40px -10px rgba(3,5,11,.9)}

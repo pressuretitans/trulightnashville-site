@@ -4,9 +4,11 @@
    and the holiday wipe follows your fingers. Inside a screen it stays where you stop; between screens it settles on the nearest one. */
 (function(){
 const root=document.documentElement;
-if(!root.classList.contains('deck'))return;
+const FLOW=root.classList.contains('flow');
+if(!root.classList.contains('deck')&&!FLOW)return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const screens=$$('.screen');
+if(FLOW){flowMode();return}
 const steps=[];const first={};
 screens.forEach((sc,i)=>{const n=+(sc.dataset.steps||1);first[i]=steps.length;for(let k=0;k<n;k++)steps.push([i,k])});
 const MAX=steps.length-1;
@@ -145,4 +147,37 @@ function fitScreens(){screens.forEach(s=>{const y=s.querySelector('.scroll-y');i
 fitScreens();addEventListener('resize',fitScreens);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitScreens);addEventListener('load',fitScreens);
 const start=location.hash?screens.findIndex(s=>s.id===location.hash.slice(1)):-1;
 pos=base=start>0?first[start]:0;render();
+
+/* Phones: a normal page that scrolls natively, so nothing scrolls inside a box.
+   The hero and the holiday wipe sit in tall sections with a sticky "pin": they stay on screen
+   and play as you scroll through them, then the page carries on. Other sections fade in (site.js .rv). */
+function flowMode(){
+  const cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>t*t*(3-2*t);
+  const hero=$('.hero'),hol=$('.holidays');
+  const pin=sc=>{if(!sc)return;const p=document.createElement('div');p.className='pin';while(sc.firstChild)p.appendChild(sc.firstChild);sc.appendChild(p)};
+  pin(hero);pin(hol);
+  /* load each section's photos shortly before it arrives */
+  const lz=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+    e.target.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;im.removeAttribute('data-src')});lz.unobserve(e.target)}),{rootMargin:'900px 0px'});
+  screens.forEach(s=>lz.observe(s));
+  /* holiday wipe */
+  let H=null;
+  if(hol){H={data:JSON.parse(hol.dataset.scenes),frames:[...hol.querySelectorAll('.frames img')],big:hol.querySelector('.big'),sub:hol.querySelector('.sub'),
+    count:hol.querySelector('.count b'),rail:[...hol.querySelectorAll('.rail i b')],beam:hol.querySelector('.beam'),shown:-1}}
+  const title=k=>{if(H.shown===k)return;H.shown=k;const d=H.data[k];let j=0;H.big.classList.remove('in');
+    H.big.innerHTML=d.n.split(' ').map(w=>'<span class="wd">'+w.split('').map(ch=>'<span class="ch" style="transition-delay:'+((j++)*16)+'ms">'+ch+'</span>').join('')+'</span>').join(' ');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>H.big.classList.add('in')));H.sub.textContent=d.s;H.count.textContent=String(k+1).padStart(2,'0')};
+  const wipe=p=>{const N=H.frames.length;let bOn=0,bX=0,bC='';
+    for(let k=1;k<N;k++){const f=sm(cl(p-(k-1),0,1));H.frames[k].style.clipPath='inset(0 '+((1-f)*100).toFixed(2)+'% 0 0)';if(f>0&&f<1){bOn=Math.sin(Math.PI*f);bX=f*100;bC=H.data[k].glow}}
+    H.beam.style.opacity=bOn.toFixed(3);H.beam.style.left=bX+'%';if(bC)H.beam.style.setProperty('--beam',bC);
+    H.rail.forEach((b,k)=>b.style.transform='scaleX('+(k===0?1:sm(cl(p-(k-1),0,1))).toFixed(3)+')');title(cl(Math.round(p),0,N-1))};
+  /* how far through a tall section you are, 0 to 1 */
+  const prog=el=>{const h=el.offsetHeight-innerHeight;return h>0?cl(-el.getBoundingClientRect().top/h,0,1):0};
+  let rq=false;
+  const draw=()=>{rq=false;
+    if(hero)hero.style.setProperty('--h',sm(cl(prog(hero)/.85,0,1)).toFixed(3));
+    if(H){const r=hol.getBoundingClientRect();if(r.bottom>-50&&r.top<innerHeight+50)wipe(cl(prog(hol)/.9,0,1)*(H.frames.length-1))}};
+  addEventListener('scroll',()=>{if(!rq){rq=true;requestAnimationFrame(draw)}},{passive:true});
+  addEventListener('resize',draw);draw();
+}
 })();
