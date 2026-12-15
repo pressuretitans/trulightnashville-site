@@ -191,16 +191,24 @@ html:not(.deck) .holidays .frames img:first-child{opacity:1}
 @media (max-width:860px){.spec-wrap{grid-template-columns:1fr}.spec-wrap>.ledmap,.spec-wrap>.spec-stats{grid-column:1;grid-row:auto}}
 
 /* Phone mode (html.flow): a normal scrolling page, so no section scrolls inside a box.
-   The hero and the holiday wipe sit in tall sections; their .pin stays on screen while they play. */
+   The hero and the holiday wipe sit in tall sections; their .pin stays on screen while they play.
+   The pin fills the tall viewport (address bar hidden) but keeps its content inside the short one
+   (address bar showing), so nothing jumps or uncovers a strip when the bar slides. */
 html.flow .screen{padding:74px 0 56px}
 html.flow .screen .scroll-y{max-height:none;overflow:visible;padding-right:0}
 html.flow .hero,html.flow .holidays{display:block;padding:0;min-height:0;overflow:visible}
 html.flow .hero{height:170vh;height:170svh}
 html.flow .holidays{height:320vh;height:320svh}
-html.flow .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex}
-html.flow .hero .pin{align-items:flex-end;padding:74px 0 96px}
-html.flow .holidays .pin{align-items:stretch;padding:74px 0 64px}
-html.flow .hero .lit{display:grid}
+html.flow .pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;display:flex;--bar:0px;--bar:calc(100lvh - 100svh)}
+html.flow .hero .pin{align-items:flex-end;padding:74px 0 calc(96px + var(--bar))}
+html.flow .holidays .pin{align-items:stretch;padding:74px 0 calc(64px + var(--bar))}
+html.flow .hero .lit{display:grid;padding-bottom:var(--bar)}
+html.flow .hero .bloom,html.flow .hero .night,html.flow .hero .stars,html.flow .hero .copy,html.flow .hero .lit{will-change:opacity}
 html.flow .holidays .frames img{opacity:1}
-html.flow .holidays .frames img:not(:first-child){clip-path:inset(0 100% 0 0)}
+html.flow .holidays .fw{position:absolute;inset:0;overflow:hidden;transform:translate3d(-100%,0,0);will-change:transform;backface-visibility:hidden}
+html.flow .holidays .fw img{clip-path:none;transform:translate3d(100%,0,0);will-change:transform;backface-visibility:hidden}
+html.flow .holidays .beam{left:0;will-change:transform,opacity}
+html.flow .holidays .rail i b{will-change:transform}
+html.flow .rv{transform:translate3d(0,14px,0);transition:opacity .55s ease-out,transform .55s ease-out}
+html.flow .rv.in{transform:none}
 html.flow .screen+.screen{box-shadow:0 -24px 40px -10px rgba(3,5,11,.9)}

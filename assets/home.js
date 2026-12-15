@@ -156,28 +156,46 @@ function flowMode(){
   const hero=$('.hero'),hol=$('.holidays');
   const pin=sc=>{if(!sc)return;const p=document.createElement('div');p.className='pin';while(sc.firstChild)p.appendChild(sc.firstChild);sc.appendChild(p)};
   pin(hero);pin(hol);
-  /* load each section's photos shortly before it arrives */
-  const lz=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
-    e.target.querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;im.removeAttribute('data-src')});lz.unobserve(e.target)}),{rootMargin:'900px 0px'});
+  const load=im=>{if(!im.dataset.src)return;im.decoding='async';im.src=im.dataset.src;im.removeAttribute('data-src')};
+  /* the hero and holiday photos load right away, so nothing pops in mid-animation; the rest shortly before they arrive */
+  [hero,hol].forEach(s=>s&&s.querySelectorAll('img[data-src]').forEach(load));
+  const lz=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.querySelectorAll('img[data-src]').forEach(load);lz.unobserve(e.target)}),{rootMargin:'1200px 0px'});
   screens.forEach(s=>lz.observe(s));
-  /* holiday wipe */
+  /* text fades in a touch before it's on screen, not after */
+  const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target)}}),{rootMargin:'0px 0px 12% 0px'});
+  $$('.screen .rv').forEach(el=>rio.observe(el));
+  /* holiday wipe: each photo sits in a sliding window (.fw) and slides the other way inside it,
+     so the reveal is two GPU transforms instead of re-clipping a full-screen photo every frame */
   let H=null;
   if(hol){H={data:JSON.parse(hol.dataset.scenes),frames:[...hol.querySelectorAll('.frames img')],big:hol.querySelector('.big'),sub:hol.querySelector('.sub'),
-    count:hol.querySelector('.count b'),rail:[...hol.querySelectorAll('.rail i b')],beam:hol.querySelector('.beam'),shown:-1}}
+    count:hol.querySelector('.count b'),rail:[...hol.querySelectorAll('.rail i b')],beam:hol.querySelector('.beam'),shown:-1,last:-1};
+    H.win=H.frames.map((im,k)=>{if(!k)return null;const w=document.createElement('div');w.className='fw';im.parentNode.insertBefore(w,im);w.appendChild(im);im.style.clipPath='none';return w})}
   const title=k=>{if(H.shown===k)return;H.shown=k;const d=H.data[k];let j=0;H.big.classList.remove('in');
     H.big.innerHTML=d.n.split(' ').map(w=>'<span class="wd">'+w.split('').map(ch=>'<span class="ch" style="transition-delay:'+((j++)*16)+'ms">'+ch+'</span>').join('')+'</span>').join(' ');
     requestAnimationFrame(()=>requestAnimationFrame(()=>H.big.classList.add('in')));H.sub.textContent=d.s;H.count.textContent=String(k+1).padStart(2,'0')};
-  const wipe=p=>{const N=H.frames.length;let bOn=0,bX=0,bC='';
-    for(let k=1;k<N;k++){const f=sm(cl(p-(k-1),0,1));H.frames[k].style.clipPath='inset(0 '+((1-f)*100).toFixed(2)+'% 0 0)';if(f>0&&f<1){bOn=Math.sin(Math.PI*f);bX=f*100;bC=H.data[k].glow}}
-    H.beam.style.opacity=bOn.toFixed(3);H.beam.style.left=bX+'%';if(bC)H.beam.style.setProperty('--beam',bC);
+  const wipe=p=>{if(Math.abs(p-H.last)<1e-4)return;H.last=p;const N=H.frames.length;let bOn=0,bX=0,bC='';
+    for(let k=1;k<N;k++){const f=sm(cl(p-(k-1),0,1)),o=((1-f)*100).toFixed(3);
+      H.win[k].style.transform='translate3d(-'+o+'%,0,0)';H.frames[k].style.transform='translate3d('+o+'%,0,0)';
+      if(f>0&&f<1){bOn=Math.sin(Math.PI*f);bX=f*W;bC=H.data[k].glow}}
+    H.beam.style.opacity=bOn.toFixed(3);H.beam.style.transform='translate3d('+bX.toFixed(1)+'px,0,0)';if(bC)H.beam.style.setProperty('--beam',bC);
     H.rail.forEach((b,k)=>b.style.transform='scaleX('+(k===0?1:sm(cl(p-(k-1),0,1))).toFixed(3)+')');title(cl(Math.round(p),0,N-1))};
-  /* how far through a tall section you are, 0 to 1 */
-  const prog=el=>{const h=el.offsetHeight-innerHeight;return h>0?cl(-el.getBoundingClientRect().top/h,0,1):0};
+  /* Positions are measured once (and again only when the width changes, e.g. rotating the phone).
+     The phone's address bar sliding in and out changes the window height while you scroll; ignoring that keeps
+     the animations from jumping. Each frame then only reads scrollY: no layout work while scrolling. */
+  const probe=document.createElement('div');probe.style.cssText='position:fixed;left:0;top:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';document.body.appendChild(probe);
+  let V=innerHeight,W=innerWidth,hT=0,hR=1,lT=0,lR=1,lH=0,lastH=-1;
+  const measure=()=>{V=probe.offsetHeight||innerHeight;W=innerWidth;const y=scrollY;
+    if(hero){hT=hero.getBoundingClientRect().top+y;hR=Math.max(1,hero.offsetHeight-V)}
+    if(hol){lT=hol.getBoundingClientRect().top+y;lH=hol.offsetHeight;lR=Math.max(1,lH-V)}};
   let rq=false;
-  const draw=()=>{rq=false;
-    if(hero)hero.style.setProperty('--h',sm(cl(prog(hero)/.85,0,1)).toFixed(3));
-    if(H){const r=hol.getBoundingClientRect();if(r.bottom>-50&&r.top<innerHeight+50)wipe(cl(prog(hol)/.9,0,1)*(H.frames.length-1))}};
-  addEventListener('scroll',()=>{if(!rq){rq=true;requestAnimationFrame(draw)}},{passive:true});
-  addEventListener('resize',draw);draw();
+  const draw=()=>{rq=false;const y=scrollY;
+    if(hero){const h=+sm(cl((y-hT)/hR/.85,0,1)).toFixed(3);if(h!==lastH){lastH=h;hero.style.setProperty('--h',h)}}
+    if(H&&y+V>lT-100&&y<lT+lH+100)wipe(cl((y-lT)/lR/.9,0,1)*(H.frames.length-1))};
+  const req=()=>{if(!rq){rq=true;requestAnimationFrame(draw)}};
+  addEventListener('scroll',req,{passive:true});
+  addEventListener('resize',()=>{if(innerWidth!==W){measure();req()}});
+  addEventListener('load',()=>{measure();req()});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();req()});
+  measure();draw();
 }
 })();
