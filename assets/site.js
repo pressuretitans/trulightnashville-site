@@ -112,7 +112,7 @@ $$('form.qform').forEach(f=>{
     const d={};new FormData(f).forEach((v,k)=>{if(k[0]!=='_'&&String(v).trim())d[k]=String(v).trim()});
     d.page=f.dataset.page||location.pathname;
     const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);let ok=false;
-    try{const r=await fetch(GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}catch(_){}
+    try{const r=await fetch(f.dataset.endpoint||GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}catch(_){}
     clearTimeout(t);b.disabled=false;
     if(ok){m.textContent="Got it! Michael will call or text you shortly from (615) 576-0797.";f.reset();
       try{window.dataLayer&&dataLayer.push({event:'lead'})}catch(_){};return}
