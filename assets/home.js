@@ -61,7 +61,23 @@ function nearest(){const y=scrollY;let best=0,bd=1e9;snaps.forEach((s,i)=>{const
 let ticking=false;
 addEventListener('scroll',()=>{if(freeze||ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;show(nearest(),true)})},{passive:true});
 
-function jump(n){n=Math.max(0,Math.min(steps.length-1,n));show(n,false);window.scrollTo({top:snaps[n].offsetTop,behavior:'instant'})}
+/* Mouse wheels and trackpads: one swipe or notch = one screen.
+   A new swipe is spotted by a pause or by the scroll speeding up again, so Mac trackpad momentum doesn't swallow it. */
+const hist=[];let lastT=0,wlock=0;
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+addEventListener('wheel',e=>{
+  if(e.ctrlKey||freeze)return;
+  const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;if(!dy||Math.abs(dy)<Math.abs(e.deltaX))return;
+  const sy=e.target.closest&&e.target.closest('.scroll-y');
+  if(sy&&sy.scrollHeight>sy.clientHeight+2&&(dy>0?sy.scrollTop+sy.clientHeight<sy.scrollHeight-2:sy.scrollTop>2))return;
+  e.preventDefault();
+  const t=performance.now(),gap=t-lastT;lastT=t;hist.push(Math.abs(dy));if(hist.length>16)hist.shift();
+  let fresh=gap>200;
+  if(!fresh&&hist.length>=8){const a=avg(hist.slice(-4)),b=avg(hist.slice(-8,-4));fresh=a>b*1.3+1}
+  if(!fresh||t<wlock)return;
+  wlock=t+650;jump(cur+(dy>0?1:-1),true);
+},{passive:false});
+function jump(n,animate){n=Math.max(0,Math.min(steps.length-1,n));show(n,!!animate);window.scrollTo({top:snaps[n].offsetTop,behavior:'instant'})}
 function jumpScreen(i){const n=steps.findIndex(s=>s[0]===i);if(n>=0)jump(n)}
 function jumpId(id){const i=screens.findIndex(s=>s.id===id);if(i>=0){jumpScreen(i);return true}return false}
 
