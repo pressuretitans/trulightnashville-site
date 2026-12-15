@@ -21,7 +21,6 @@
 - Leiper's Fork, TN: https://trulightnashville.com/service-area.html#leipers-fork
 - Fairview, TN: https://trulightnashville.com/service-area.html#fairview
 - Triune, TN: https://trulightnashville.com/service-area.html#triune
-- Not served: Nashville and the rest of Davidson County; Murfreesboro, Smyrna and Columbia.
 
 ## What we install
 - TruLight permanent roofline lighting: LED lights in a low-profile track under the eaves, left up all year.
@@ -81,7 +80,7 @@ Q: How long does install take?
 A: Most homes take about a day. We confirm timing when we measure.
 
 Q: Where do you install?
-A: Within about 25 minutes of downtown Franklin: Franklin, Brentwood, Spring Hill, Nolensville, Thompson's Station, Arrington, College Grove, Leiper's Fork, Fairview and Triune. Not Nashville or the rest of Davidson County.
+A: Within about 25 minutes of downtown Franklin: Franklin, Brentwood, Spring Hill, Nolensville, Thompson's Station, Arrington, College Grove, Leiper's Fork, Fairview and Triune.
 
 Q: Is there a current offer?
 A: Yes. Founding installs booked by January 31, 2027 get $500 off.

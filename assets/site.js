@@ -4,28 +4,29 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DECK=document.documentElement.classList.contains('deck');
 
 /* Header + menu */
 const top=$('.top');
-const onHead=()=>top&&top.classList.toggle('solid',scrollY>40);
+const onHead=()=>{if(!DECK&&top)top.classList.toggle('solid',scrollY>40)};
 const mb=$('.menu-btn');
 if(mb){mb.addEventListener('click',()=>{const n=$('.nav');const o=n.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
   $$('.nav a').forEach(a=>a.addEventListener('click',()=>{$('.nav').classList.remove('open');mb.setAttribute('aria-expanded','false')}))}
 
 /* Reveal */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-$$('.rv').forEach(el=>io.observe(el));
+if(!DECK)$$('.rv').forEach(el=>io.observe(el));
 
 /* Lazy-load images marked data-src when they get close */
 const lz=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('img[data-src]').forEach(i=>{i.src=i.dataset.src;i.removeAttribute('data-src')});lz.unobserve(e.target)}}),{rootMargin:'1200px 0px'});
-$$('[data-lazy]').forEach(el=>lz.observe(el));
+if(!DECK)$$('[data-lazy]').forEach(el=>lz.observe(el));
 
 /* Pinned progress */
 const pins=$$('[data-pin]');
 const pinP=el=>{const r=el.getBoundingClientRect(),h=r.height-innerHeight;return h>0?clamp(-r.top/h,0,1):0};
 
 /* Holiday stage */
-const stage=$('#holidays');let H=null;
+const stage=$('#holidays[data-pin]');let H=null;
 if(stage){
   const frames=[...stage.querySelectorAll('.frames img')];
   const data=JSON.parse(stage.dataset.scenes);
@@ -50,7 +51,7 @@ function drawStage(p){
 const tips=$$('#closeup .tip');
 /* Horizontal gallery */
 const inst=$('#installs'),track=inst&&inst.querySelector('.track');
-function sizeInstalls(){if(!inst)return;const over=track.scrollWidth-innerWidth+44;inst.style.height=(innerHeight+Math.max(0,over))+'px';inst._over=Math.max(0,over)}
+function sizeInstalls(){if(!inst||!track)return;const over=track.scrollWidth-innerWidth+44;inst.style.height=(innerHeight+Math.max(0,over))+'px';inst._over=Math.max(0,over)}
 sizeInstalls();addEventListener('resize',sizeInstalls);addEventListener('load',sizeInstalls);
 
 /* Process line */
@@ -76,7 +77,7 @@ addEventListener('resize',frame);frame();
 const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,to=+el.dataset.count,suf=el.dataset.suffix||'',t0=performance.now(),d=RM?1:1400;
   const fmt=v=>to>=1e6?(v/1e6).toFixed(v>=to?0:1)+'M':Math.round(v).toLocaleString();
   const st=t=>{const k=clamp((t-t0)/d,0,1);el.textContent=fmt(to*ease(k))+suf;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st);cio.unobserve(el)}),{threshold:.6});
-$$('[data-count]').forEach(el=>cio.observe(el));
+if(!DECK)$$('[data-count]').forEach(el=>cio.observe(el));
 
 /* LED ring demo */
 const leds=$('.leds');
