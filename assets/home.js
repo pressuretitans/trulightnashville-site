@@ -1,101 +1,137 @@
 /* TruLight Nashville homepage.
-   The page scrolls natively (so Mac trackpads, mouse wheels, keys and swipes all behave normally) over invisible
-   full-height snap points, one per step. The visible screens are fixed and fade in place to match the snap point. */
+   Scrolling (trackpad, wheel, swipe, keys) moves a "position" instead of the page. Everything is drawn from that
+   position, so the current screen fades into the next one as you move, the dusk photo lights up as you scroll,
+   and the holiday wipe follows your fingers. When you stop, it settles on the nearest screen. */
 (function(){
 const root=document.documentElement;
 if(!root.classList.contains('deck'))return;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const screens=$$('.screen');
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const steps=[];
-screens.forEach((sc,i)=>{const n=+(sc.dataset.steps||1);for(let k=0;k<n;k++)steps.push([i,k])});
+const steps=[];const first={};
+screens.forEach((sc,i)=>{const n=+(sc.dataset.steps||1);first[i]=steps.length;for(let k=0;k<n;k++)steps.push([i,k])});
+const MAX=steps.length-1;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const smooth=t=>t*t*(3-2*t);
+let H=innerHeight;addEventListener('resize',()=>{H=innerHeight});
 
-/* invisible snap track */
-const track=document.createElement('div');track.className='snaps';track.setAttribute('aria-hidden','true');
-steps.forEach(()=>{const d=document.createElement('div');d.className='snap';track.appendChild(d)});
-document.body.appendChild(track);
-const snaps=[...track.children];
-
-/* side dots */
+/* side dots + hint */
 const dots=document.createElement('nav');dots.className='dots';dots.setAttribute('aria-label','Sections');
-screens.forEach((sc,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<span>'+(sc.dataset.label||'')+'</span>';b.setAttribute('aria-label',sc.dataset.label||('Section '+(i+1)));b.addEventListener('click',()=>jumpScreen(i));dots.appendChild(b)});
+screens.forEach((sc,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<span>'+(sc.dataset.label||'')+'</span>';b.setAttribute('aria-label',sc.dataset.label||('Section '+(i+1)));b.addEventListener('click',()=>goTo(first[i]));dots.appendChild(b)});
 document.body.appendChild(dots);
 const hint=document.createElement('div');hint.className='hint';hint.innerHTML='<i></i>Scroll';document.body.appendChild(hint);
 
 function warm(i){for(let j=Math.max(0,i-1);j<Math.min(screens.length,i+3);j++)screens[j].querySelectorAll('img[data-src]').forEach(im=>{im.src=im.dataset.src;im.removeAttribute('data-src')})}
 
+/* hero */
+const hero=$('.hero');
 /* holiday stage */
-const H=(()=>{const sc=$('.holidays');if(!sc)return null;
-  return{data:JSON.parse(sc.dataset.scenes),frames:[...sc.querySelectorAll('.frames img')],big:sc.querySelector('.big'),sub:sc.querySelector('.sub'),count:sc.querySelector('.count b'),rail:[...sc.querySelectorAll('.rail i')],beam:sc.querySelector('.beam'),state:-1}})();
-function setHoliday(k,animate){if(!H||H.state===k)return;const prev=H.state;H.state=k;
-  H.frames.forEach((f,j)=>{f.classList.toggle('instant',!animate);f.classList.toggle('shown',j<=k)});
-  H.rail.forEach((r,j)=>r.classList.toggle('done',j<=k));
-  if(animate&&prev>=0&&!RM){const fwd=k>prev,b=H.beam;b.style.setProperty('--beam',H.data[fwd?k:prev].glow);b.classList.remove('go','back');void b.offsetWidth;b.classList.add(fwd?'go':'back')}
-  const d=H.data[k];let j=0;H.big.classList.remove('in');
-  H.big.innerHTML=d.n.split(' ').map(w=>'<span class="wd">'+w.split('').map(ch=>'<span class="ch" style="transition-delay:'+((j++)*18+(animate?250:0))+'ms">'+ch+'</span>').join('')+'</span>').join(' ');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>H.big.classList.add('in')));
-  H.sub.textContent=d.s;H.count.textContent=String(k+1).padStart(2,'0')}
+const HS=(()=>{const sc=$('.holidays');if(!sc)return null;
+  return{sc,idx:screens.indexOf(sc),data:JSON.parse(sc.dataset.scenes),frames:[...sc.querySelectorAll('.frames img')],big:sc.querySelector('.big'),sub:sc.querySelector('.sub'),count:sc.querySelector('.count b'),rail:[...sc.querySelectorAll('.rail i b')],beam:sc.querySelector('.beam'),shown:-1}})();
+function holidayTitle(k){if(HS.shown===k)return;HS.shown=k;const d=HS.data[k];let j=0;HS.big.classList.remove('in');
+  HS.big.innerHTML=d.n.split(' ').map(w=>'<span class="wd">'+w.split('').map(ch=>'<span class="ch" style="transition-delay:'+((j++)*16)+'ms">'+ch+'</span>').join('')+'</span>').join(' ');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>HS.big.classList.add('in')));
+  HS.sub.textContent=d.s;HS.count.textContent=String(k+1).padStart(2,'0')}
+function drawHoliday(p){/* p = 0..scenes-1 */
+  const N=HS.frames.length;let beamOn=0,beamX=0,beamCol='';
+  for(let k=1;k<N;k++){const f=smooth(clamp(p-(k-1),0,1));HS.frames[k].style.clipPath='inset(0 '+((1-f)*100).toFixed(2)+'% 0 0)';
+    if(f>0&&f<1){beamOn=Math.sin(Math.PI*f);beamX=f*100;beamCol=HS.data[k].glow}}
+  HS.beam.style.opacity=beamOn.toFixed(3);HS.beam.style.left=beamX+'%';if(beamCol)HS.beam.style.setProperty('--beam',beamCol);
+  HS.rail.forEach((b,k)=>b.style.transform='scaleX('+(k===0?1:smooth(clamp(p-(k-1),0,1))).toFixed(3)+')');
+  holidayTitle(clamp(Math.round(p),0,N-1))}
 
-function countUps(sc){sc.querySelectorAll('[data-count]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;const to=+el.dataset.count,suf=el.dataset.suffix||'',t0=performance.now(),d=RM?1:1200;
+function countUps(sc){sc.querySelectorAll('[data-count]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;const to=+el.dataset.count,suf=el.dataset.suffix||'',t0=performance.now(),d=1200;
   const ease=t=>1-Math.pow(1-t,3),fmt=v=>to>=1e6?(v/1e6).toFixed(v>=to?0:1)+'M':Math.round(v).toLocaleString();
   const st=t=>{const k=Math.min(1,(t-t0)/d);el.textContent=fmt(to*ease(k))+suf;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
 
-let cur=-1,freeze=false;
-function show(n,animate){
-  n=Math.max(0,Math.min(steps.length-1,n));if(n===cur)return;
-  const [si,st]=steps[n],prevScreen=cur<0?-1:steps[cur][0];cur=n;
-  warm(si);
-  if(si!==prevScreen){
-    screens.forEach((sc,i)=>{const on=i===si;sc.classList.toggle('on',on);sc.setAttribute('aria-hidden',on?'false':'true');if(on)sc.removeAttribute('inert');else sc.setAttribute('inert','')});
-    const sy=screens[si].querySelector('.scroll-y');if(sy)sy.scrollTop=0;
-  }
-  const sc=screens[si];sc.dataset.state=st;
-  if(sc.classList.contains('holidays'))setHoliday(st,animate&&si===prevScreen);
-  if(sc.querySelector('[data-count]'))countUps(sc);
-  [...dots.children].forEach((b,i)=>b.setAttribute('aria-current',i===si?'true':'false'));
-  const top=$('.top');if(top)top.classList.toggle('solid',n>0);
-  if(n>0)hint.classList.add('gone');
-  history.replaceState(null,'',si===0?location.pathname:'#'+sc.id);
+/* draw everything for a position */
+let pos=0,active=-1;
+function render(){
+  const i=Math.floor(pos),t=pos-i;
+  const a=steps[clamp(i,0,MAX)],b=steps[clamp(i+1,0,MAX)];
+  const op=new Array(screens.length).fill(0),sc=new Array(screens.length).fill(1);
+  if(a[0]===b[0]||t===0){op[a[0]]=1}
+  else{const e=smooth(t);op[a[0]]=1-e;op[b[0]]=e;sc[a[0]]=1-.03*e;sc[b[0]]=1.04-.04*e}
+  screens.forEach((s,k)=>{const o=op[k];s.style.opacity=o.toFixed(3);s.style.visibility=o>0.001?'visible':'hidden';s.style.transform=sc[k]===1?'':'scale('+sc[k].toFixed(4)+')'});
+  /* hero: dusk -> lights on, follows the scroll */
+  if(hero){const h=clamp(pos-first[screens.indexOf(hero)],0,1);hero.style.setProperty('--h',h.toFixed(3))}
+  /* holidays: wipe follows the scroll */
+  if(HS&&op[HS.idx]>0)drawHoliday(clamp(pos-first[HS.idx],0,HS.frames.length-1));
+  /* the screen you're mostly looking at */
+  const cur=steps[clamp(Math.round(pos),0,MAX)][0];
+  if(cur!==active){active=cur;warm(cur);
+    screens.forEach((s,k)=>{const on=k===cur;s.classList.toggle('on',on);s.setAttribute('aria-hidden',on?'false':'true');if(on)s.removeAttribute('inert');else s.setAttribute('inert','')});
+    const sy=screens[cur].querySelector('.scroll-y');if(sy)sy.scrollTop=0;
+    if(screens[cur].querySelector('[data-count]'))countUps(screens[cur]);
+    [...dots.children].forEach((d,k)=>d.setAttribute('aria-current',k===cur?'true':'false'));
+    history.replaceState(null,'',cur===0?location.pathname:'#'+screens[cur].id)}
+  const top=$('.top');if(top)top.classList.toggle('solid',pos>.35);
+  if(pos>.1)hint.classList.add('gone');
 }
-function nearest(){const y=scrollY;let best=0,bd=1e9;snaps.forEach((s,i)=>{const d=Math.abs(s.offsetTop-y);if(d<bd){bd=d;best=i}});return best}
-let ticking=false;
-addEventListener('scroll',()=>{if(freeze||ticking)return;ticking=true;requestAnimationFrame(()=>{ticking=false;show(nearest(),true)})},{passive:true});
+let rq=false;const draw=()=>{if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;render()})};
 
-/* Mouse wheels and trackpads: one swipe or notch = one screen.
-   A new swipe is spotted by a pause or by the scroll speeding up again, so Mac trackpad momentum doesn't swallow it. */
-const hist=[];let lastT=0,wlock=0;
+/* settling animation */
+let base=0,anim=null,settleT=null;
+function animateTo(target,ms){target=clamp(target,0,MAX);cancelAnimationFrame(anim);clearTimeout(settleT);
+  const from=pos,d=target-from;if(Math.abs(d)<1e-4){pos=target;base=target;draw();return}
+  const dur=ms||clamp(380+Math.abs(d)*260,380,720),t0=performance.now();
+  const ease=x=>1-Math.pow(1-x,3);
+  const step=now=>{const k=Math.min(1,(now-t0)/dur);pos=from+d*ease(k);render();if(k<1)anim=requestAnimationFrame(step);else{anim=null;pos=target;base=target;render()}};
+  anim=requestAnimationFrame(step)}
+function settle(){const d=pos-base;let target=base;if(d>.08)target=base+1;else if(d<-.08)target=base-1;animateTo(target)}
+function goTo(n){/* jumps: quick fade straight to the target */
+  n=clamp(n,0,MAX);cancelAnimationFrame(anim);clearTimeout(settleT);
+  if(Math.abs(n-pos)<=1.01){animateTo(n);return}
+  root.classList.add('jumping');pos=n;base=n;render();setTimeout(()=>root.classList.remove('jumping'),420)}
+function stop(){cancelAnimationFrame(anim);anim=null}
+function startGesture(){stop();clearTimeout(settleT);base=clamp(Math.round(pos),0,MAX)}
+
+/* can an inner text panel still scroll this way? */
+function panelCan(t,dir){const el=t&&t.closest&&t.closest('.scroll-y');if(!el||el.scrollHeight<=el.clientHeight+2)return false;
+  return dir>0?el.scrollTop+el.clientHeight<el.scrollHeight-2:el.scrollTop>2}
+
+/* trackpad + wheel */
+const hist=[];let lastT=0,owner='deck';
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 addEventListener('wheel',e=>{
-  if(e.ctrlKey||freeze)return;
-  const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;if(!dy||Math.abs(dy)<Math.abs(e.deltaX))return;
-  const sy=e.target.closest&&e.target.closest('.scroll-y');
-  if(sy&&sy.scrollHeight>sy.clientHeight+2&&(dy>0?sy.scrollTop+sy.clientHeight<sy.scrollHeight-2:sy.scrollTop>2))return;
+  if(e.ctrlKey)return;
+  const dy=e.deltaMode===1?e.deltaY*16:(e.deltaMode===2?e.deltaY*H:e.deltaY);if(!dy||Math.abs(dy)<Math.abs(e.deltaX))return;
+  const now=performance.now(),gap=now-lastT;lastT=now;hist.push(Math.abs(dy));if(hist.length>16)hist.shift();
+  let fresh=gap>200;if(!fresh&&hist.length>=8){fresh=avg(hist.slice(-4))>avg(hist.slice(-8,-4))*1.3+1}
+  if(fresh)owner=panelCan(e.target,Math.sign(dy))?'panel':'deck';
+  if(owner==='panel')return;
   e.preventDefault();
-  const t=performance.now(),gap=t-lastT;lastT=t;hist.push(Math.abs(dy));if(hist.length>16)hist.shift();
-  let fresh=gap>200;
-  if(!fresh&&hist.length>=8){const a=avg(hist.slice(-4)),b=avg(hist.slice(-8,-4));fresh=a>b*1.3+1}
-  if(!fresh||t<wlock)return;
-  wlock=t+650;jump(cur+(dy>0?1:-1),true);
+  if(fresh)startGesture();else{stop();clearTimeout(settleT)}
+  pos=clamp(pos+dy/(H*.55),Math.max(0,base-1),Math.min(MAX,base+1));draw();
+  settleT=setTimeout(settle,150);
 },{passive:false});
-function jump(n,animate){n=Math.max(0,Math.min(steps.length-1,n));show(n,!!animate);window.scrollTo({top:snaps[n].offsetTop,behavior:'instant'})}
-function jumpScreen(i){const n=steps.findIndex(s=>s[0]===i);if(n>=0)jump(n)}
-function jumpId(id){const i=screens.findIndex(s=>s.id===id);if(i>=0){jumpScreen(i);return true}return false}
 
+/* touch */
+let ty=null,tpos=0,tmode=null,tv=0,tlast=0,tlastY=0;
+addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const tg=e.target;if(tg.closest&&tg.closest('input,textarea,select'))return;
+  ty=e.touches[0].clientY;tmode=null;tv=0;tlast=performance.now();tlastY=ty;startGesture();tpos=pos},{passive:true});
+addEventListener('touchmove',e=>{if(ty===null)return;const y=e.touches[0].clientY,dy=ty-y;
+  if(tmode===null){if(Math.abs(dy)<6)return;tmode=panelCan(e.target,Math.sign(dy))?'panel':'deck'}
+  if(tmode!=='deck')return;e.preventDefault();
+  const now=performance.now();tv=(tlastY-y)/Math.max(1,now-tlast);tlast=now;tlastY=y;
+  pos=clamp(tpos+dy/(H*.7),Math.max(0,base-1),Math.min(MAX,base+1));draw()},{passive:false});
+addEventListener('touchend',()=>{if(ty===null)return;ty=null;if(tmode!=='deck'){tmode=null;return}tmode=null;
+  const d=pos-base;let target=base;if(d>.12||tv>.35)target=base+1;else if(d<-.12||tv<-.35)target=base-1;animateTo(target)},{passive:true});
+
+/* keys */
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;
+  const k=e.key;let d=0;
+  if(k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey))d=1;else if(k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey))d=-1;
+  else if(k==='Home'){e.preventDefault();goTo(0);return}else if(k==='End'){e.preventDefault();goTo(MAX);return}
+  if(!d||panelCan(document.activeElement,d))return;e.preventDefault();
+  const tgt=clamp((anim?base:Math.round(pos))+d,0,MAX);base=tgt-d;animateTo(tgt)});
+
+/* in-page links (#quote, /#colors) */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
   const u=new URL(a.getAttribute('href'),location.href);if(u.pathname!==location.pathname||!u.hash)return;
-  if(jumpId(u.hash.slice(1))){e.preventDefault();const nv=$('.nav');if(nv)nv.classList.remove('open')}});
+  const i=screens.findIndex(s=>s.id===u.hash.slice(1));if(i<0)return;e.preventDefault();
+  const nv=$('.nav');if(nv)nv.classList.remove('open');goTo(first[i])});
 
-/* typing in the form: phones scroll the page to show the keyboard, so hold the screen still */
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input,textarea,select'))freeze=true});
-document.addEventListener('focusout',e=>{if(!(e.target.matches&&e.target.matches('input,textarea,select')))return;freeze=false;
-  setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea,select'))window.scrollTo({top:snaps[cur].offsetTop,behavior:'instant'})},60)});
-
-addEventListener('resize',()=>{if(!freeze)window.scrollTo({top:snaps[Math.max(0,cur)].offsetTop,behavior:'instant'})});
-
+addEventListener('hashchange',()=>{const i=screens.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&steps[Math.round(pos)][0]!==i)goTo(first[i])});
 const start=location.hash?screens.findIndex(s=>s.id===location.hash.slice(1)):-1;
-if('scrollRestoration' in history)history.scrollRestoration='manual';
-jump(start>0?steps.findIndex(s=>s[0]===start):0);
-
-/* hero: the lights come up a moment after the page loads */
-setTimeout(()=>{const h=$('.hero');if(h)h.classList.add('lit')},RM?0:900);
+pos=base=start>0?first[start]:0;render();
 })();

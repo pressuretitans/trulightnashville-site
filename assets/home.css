@@ -4,21 +4,12 @@
 .screen .scroll-y{max-height:calc(100svh - 150px);overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#2a3553 transparent;padding-right:6px}
 .screen h2{font-size:clamp(32px,4.2vw,60px)}
 
-/* deck mode (JS on) */
-html.deck{scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior-y:none}
-html.deck::-webkit-scrollbar{display:none}
-.snaps{position:relative;z-index:0;pointer-events:none}
-.snaps .snap{height:100vh;height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
-html.deck .screen{position:fixed;inset:0;min-height:0;opacity:0;visibility:hidden;z-index:1;transition:opacity .22s ease,visibility 0s linear .22s}
-html.deck .screen.on{opacity:1;visibility:visible;z-index:2;transition:opacity .45s ease .12s,visibility 0s}
-html.deck .screen .bgimg{transform:scale(1.03);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
-html.deck .screen.on .bgimg{transform:none}
-html.deck .screen .rv{opacity:0;transform:scale(.98);transition:opacity .45s ease,transform .5s cubic-bezier(.2,.7,.2,1);transition-delay:0s}
-html.deck .screen.on .rv{opacity:1;transform:none;transition-delay:.1s}
-html.deck .screen.on .rv.d1{transition-delay:.16s}
-html.deck .screen.on .rv.d2{transition-delay:.22s}
-html.deck .screen.on .rv.d3{transition-delay:.28s}
-html.deck .screen.on .rv.d4{transition-delay:.34s}
+/* deck mode (JS on): screens are fixed and drawn from the scroll position */
+html.deck,html.deck body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.deck .screen{position:fixed;inset:0;min-height:0;opacity:0;visibility:hidden;z-index:1;pointer-events:none;transform-origin:50% 50%;will-change:opacity,transform}
+html.deck .screen.on{z-index:2;pointer-events:auto}
+html.deck.jumping .screen{transition:opacity .38s ease}
+html.deck .screen .rv{opacity:1;transform:none}
 
 /* side dots */
 .dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:55;display:none;flex-direction:column;gap:12px}
@@ -34,31 +25,28 @@ html.deck .hint{display:flex}
 @keyframes wheel{0%{opacity:0;transform:translateY(-2px)}40%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
 .hint.gone{opacity:0;pointer-events:none}
 
-/* 1. hero: dusk, and the lights come up a moment after load */
+/* 1. hero: the scroll turns dusk into "lights on" (--h goes 0 to 1) */
 .hero{align-items:flex-end;padding-bottom:12vh}
 .hero .layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 60%}
 .hero picture{position:absolute;inset:0}
-.hero .bloom{filter:blur(16px) brightness(1.8) saturate(1.3);mix-blend-mode:screen;opacity:0;transition:opacity 1.8s ease}
-.hero .night{background:linear-gradient(180deg,rgba(5,9,22,.55),rgba(5,9,22,.15) 40%,rgba(7,11,20,.9));opacity:.6;transition:opacity 1.8s ease}
-.hero .stars{opacity:0;transition:opacity 2.2s ease;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#fff,transparent),radial-gradient(1.4px 1.4px at 46% 14%,#fff,transparent),radial-gradient(1px 1px at 63% 6%,#fff,transparent),radial-gradient(1.2px 1.2px at 78% 16%,#fff,transparent),radial-gradient(1px 1px at 90% 9%,#fff,transparent),radial-gradient(1px 1px at 35% 24%,#fff,transparent),radial-gradient(1px 1px at 70% 26%,#fff,transparent)}
-.hero.lit .bloom{opacity:.55}
-.hero.lit .night{opacity:1}
-.hero.lit .stars{opacity:.7}
-.hero .copy{position:relative;z-index:3;width:100%}
+.hero .bloom{filter:blur(16px) brightness(1.8) saturate(1.3);mix-blend-mode:screen;opacity:calc(var(--h,0)*.85)}
+.hero .night{background:linear-gradient(180deg,rgba(5,9,22,.85),rgba(5,9,22,.45) 45%,rgba(7,11,20,.96));opacity:calc(.32 + var(--h,0)*.68)}
+.hero .stars{opacity:calc(var(--h,0)*.9);background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#fff,transparent),radial-gradient(1.4px 1.4px at 46% 14%,#fff,transparent),radial-gradient(1px 1px at 63% 6%,#fff,transparent),radial-gradient(1.2px 1.2px at 78% 16%,#fff,transparent),radial-gradient(1px 1px at 90% 9%,#fff,transparent),radial-gradient(1px 1px at 35% 24%,#fff,transparent),radial-gradient(1px 1px at 70% 26%,#fff,transparent)}
+.hero .copy{position:relative;z-index:3;width:100%;opacity:calc(1 - var(--h,0)*1.9);transform:scale(calc(1 - var(--h,0)*.04))}
 .hero h1{font-size:clamp(40px,5.6vw,80px);max-width:1040px;text-shadow:0 4px 40px rgba(0,0,0,.45)}
 .hero h1 .w8{display:inline-block;opacity:0;transform:translateY(.4em);animation:wordup .9s cubic-bezier(.2,.7,.2,1) forwards}
 .hero .lede{color:#e7e2d8;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.hero .lit{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:calc((var(--h,0) - .45)*2.2);transform:scale(calc(.9 + var(--h,0)*.1))}
+.hero .lit b{display:block;font-size:clamp(64px,15vw,230px);font-weight:800;letter-spacing:-.04em;line-height:.9;background:linear-gradient(180deg,#fff6e3,#ffcf7a 55%,#faaf40);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(250,175,64,.55))}
+.hero .lit span{display:block;font-size:clamp(16px,1.6vw,20px);color:var(--ink-2);margin-top:14px}
+html:not(.deck) .hero .lit{display:none}
 
 /* 2. one roofline, every holiday */
 .holidays{background:#03050b;align-items:stretch}
 .holidays .frames{position:absolute;inset:0;z-index:0}
-.holidays .frames img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.65,0,.35,1)}
-.holidays .frames img.shown{clip-path:inset(0 0 0 0)}
-.holidays .frames img.instant{transition:none}
+.holidays .frames img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;clip-path:inset(0 100% 0 0)}
 .holidays .frames img:first-child{clip-path:none}
 .holidays .beam{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1.5px;z-index:2;background:linear-gradient(180deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 30px 12px rgba(255,255,255,.35),0 0 90px 30px var(--beam,rgba(250,175,64,.4));opacity:0;pointer-events:none}
-.holidays .beam.go{animation:sweep .9s cubic-bezier(.65,0,.35,1)}
-.holidays .beam.back{animation:sweepback .9s cubic-bezier(.65,0,.35,1)}
 @keyframes sweep{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:100%;opacity:0}}
 @keyframes sweepback{0%{left:100%;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:0;opacity:0}}
 .holidays .shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(3,5,11,.7),rgba(3,5,11,0) 32%,rgba(3,5,11,0) 58%,rgba(3,5,11,.88))}
@@ -72,8 +60,7 @@ html.deck .hint{display:flex}
 .holidays .count{font-variant-numeric:tabular-nums;font-size:14px;letter-spacing:.2em;color:var(--ink-2)}
 .holidays .rail{display:flex;gap:6px;margin-top:12px}
 .holidays .rail i{display:block;height:3px;width:40px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden;position:relative}
-.holidays .rail i b{position:absolute;inset:0;background:var(--gold);transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.65,0,.35,1)}
-.holidays .rail i.done b{transform:scaleX(1)}
+.holidays .rail i b{position:absolute;inset:0;background:var(--gold);transform-origin:left;transform:scaleX(0)}
 .holidays .note{font-size:12px;color:var(--ink-3);margin:0}
 html:not(.deck) .holidays .frames img{clip-path:none;opacity:0}
 html:not(.deck) .holidays .frames img:first-child{opacity:1}
@@ -145,8 +132,7 @@ html:not(.deck) .holidays .frames img:first-child{opacity:1}
   .how-grid .card{padding:14px 16px}
 }
 @media (prefers-reduced-motion:reduce){
-  html.deck .screen,html.deck .screen .rv,.holidays .frames img,.hero *{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}
-  .hero h1 .w8{opacity:1;transform:none}
+    .hero h1 .w8{animation:none;opacity:1;transform:none}
 }
 .offer-strip{display:inline-block;background:rgba(250,175,64,.14);border:1px solid rgba(250,175,64,.45);color:#ffe3b0;border-radius:999px;padding:7px 16px;font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin:0 0 16px}
 @media (max-width:640px){.offer-strip{font-size:12px;padding:6px 12px}.hero h1{font-size:clamp(34px,9.6vw,44px)}}
