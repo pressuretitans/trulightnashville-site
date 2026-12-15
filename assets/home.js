@@ -1,7 +1,7 @@
 /* TruLight Nashville homepage.
    Scrolling (trackpad, wheel, swipe, keys) moves a "position" instead of the page. Everything is drawn from that
    position, so the current screen fades into the next one as you move, the dusk photo lights up as you scroll,
-   and the holiday wipe follows your fingers. When you stop, it settles on the nearest screen. */
+   and the holiday wipe follows your fingers. Inside a screen it stays where you stop; between screens it settles on the nearest one. */
 (function(){
 const root=document.documentElement;
 if(!root.classList.contains('deck'))return;
@@ -77,7 +77,11 @@ function animateTo(target,ms){target=clamp(target,0,MAX);cancelAnimationFrame(an
   const ease=x=>1-Math.pow(1-x,3);
   const step=now=>{const k=Math.min(1,(now-t0)/dur);pos=from+d*ease(k);render();if(k<1)anim=requestAnimationFrame(step);else{anim=null;pos=target;base=target;render()}};
   anim=requestAnimationFrame(step)}
-function settle(){const d=pos-base;let target=base;if(d>.08)target=base+1;else if(d<-.08)target=base-1;animateTo(target)}
+/* inside one screen (the dusk-to-lights-on hero, the holiday wipe) the position stays wherever you stop,
+   like a scrub bar. Only a half-finished change between two different screens settles. */
+function within(p){const i=Math.floor(p);if(p-i<1e-3)return true;return steps[clamp(i,0,MAX)][0]===steps[clamp(i+1,0,MAX)][0]}
+function settle(){if(within(pos)){base=clamp(Math.round(pos),0,MAX);return}
+  const d=pos-base;let target=base;if(d>.08)target=base+1;else if(d<-.08)target=base-1;animateTo(target)}
 function goTo(n){/* jumps: quick fade straight to the target */
   n=clamp(n,0,MAX);cancelAnimationFrame(anim);clearTimeout(settleT);
   if(Math.abs(n-pos)<=1.01){animateTo(n);return}
@@ -115,6 +119,7 @@ addEventListener('touchmove',e=>{if(ty===null)return;const y=e.touches[0].client
   const now=performance.now();tv=(tlastY-y)/Math.max(1,now-tlast);tlast=now;tlastY=y;
   pos=clamp(tpos+dy/(H*.7),Math.max(0,base-1),Math.min(MAX,base+1));draw()},{passive:false});
 addEventListener('touchend',()=>{if(ty===null)return;ty=null;if(tmode!=='deck'){tmode=null;return}tmode=null;
+  if(within(pos)){if(tv>.35)animateTo(Math.min(Math.ceil(pos-1e-3),base+1));else if(tv<-.35)animateTo(Math.max(Math.floor(pos+1e-3),base-1));return}
   const d=pos-base;let target=base;if(d>.12||tv>.35)target=base+1;else if(d<-.12||tv<-.35)target=base-1;animateTo(target)},{passive:true});
 
 /* keys */
