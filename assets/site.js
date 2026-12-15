@@ -120,7 +120,8 @@ $$('form.qform').forEach(f=>{
     try{const r=await fetch(f.dataset.endpoint||GAS,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});ok=(await r.json()).ok===true}catch(_){}
     clearTimeout(t);b.disabled=false;
     if(ok){m.textContent="Got it! Michael will call or text you shortly from (615) 576-0797.";f.reset();
-      try{window.dataLayer&&dataLayer.push({event:'lead'})}catch(_){};return}
+      try{window.dataLayer&&dataLayer.push({event:'lead'})}catch(_){}
+      try{window.fbq&&fbq('track','Lead',{content_name:'Free mockup request'},{eventID:'web-lead-'+Date.now()})}catch(_){};return}
     const body='Free mockup request\nName: '+(d.name||'')+'\nPhone: '+(d.phone||'')+'\nAddress: '+(d.address||'')+(d.notes?'\n'+d.notes:'');
     const touch=matchMedia('(pointer:coarse)').matches,a=document.createElement('a');a.className='btn';a.style.marginTop='10px';
     if(touch){a.href='sms:+16155760797?&body='+encodeURIComponent(body);a.textContent='Text my request instead'}
