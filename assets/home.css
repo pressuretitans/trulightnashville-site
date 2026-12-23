@@ -221,3 +221,5 @@ html.deck .colors .view{aspect-ratio:auto;width:100%;max-height:none;height:max(
 html.deck .colors .view img{object-position:50% 62%}
 html.deck .colors .lab{grid-template-columns:1.2fr .8fr}
 html.flow .screen .wrap.scroll-y{padding-right:22px}
+/* narrow laptops: keep content off the side dots */
+@media (max-width:1290px){html.deck .screen>.wrap,html.deck .screen .wrap.scroll-y{padding-right:54px}}
