@@ -72,11 +72,11 @@ function render(){
 let rq=false;const draw=()=>{if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;render()})};
 
 /* settling animation */
-let base=0,anim=null,settleT=null;
-function animateTo(target,ms){target=clamp(target,0,MAX);cancelAnimationFrame(anim);clearTimeout(settleT);
+let base=0,anim=null,settleT=null,dest=0;
+function animateTo(target,ms){target=clamp(target,0,MAX);dest=target;stop();clearTimeout(settleT);
   const from=pos,d=target-from;if(Math.abs(d)<1e-4){pos=target;base=target;draw();return}
-  const dur=ms||clamp(380+Math.abs(d)*260,380,720),t0=performance.now();
-  const ease=x=>1-Math.pow(1-x,3);
+  const dur=ms||clamp(650+Math.abs(d)*850,650,1500),t0=performance.now();
+  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
   const step=now=>{const k=Math.min(1,(now-t0)/dur);pos=from+d*ease(k);render();if(k<1)anim=requestAnimationFrame(step);else{anim=null;pos=target;base=target;render()}};
   anim=requestAnimationFrame(step)}
 /* inside one screen (the dusk-to-lights-on hero, the holiday wipe) the position stays wherever you stop,
@@ -85,10 +85,21 @@ function within(p){const i=Math.floor(p);if(p-i<1e-3)return true;return steps[cl
 function settle(){if(within(pos)){base=clamp(Math.round(pos),0,MAX);return}
   const d=pos-base;let target=base;if(d>.08)target=base+1;else if(d<-.08)target=base-1;animateTo(target)}
 function goTo(n){/* jumps: quick fade straight to the target */
-  n=clamp(n,0,MAX);cancelAnimationFrame(anim);clearTimeout(settleT);
+  n=clamp(n,0,MAX);stop();clearTimeout(settleT);
   if(Math.abs(n-pos)<=1.01){animateTo(n);return}
   root.classList.add('jumping');pos=n;base=n;render();setTimeout(()=>root.classList.remove('jumping'),420)}
-function stop(){cancelAnimationFrame(anim);anim=null}
+function stop(){cancelAnimationFrame(anim);anim=null;cancelAnimationFrame(chase);chase=null}
+/* wheel + trackpad: the wheel sets a goal and the screen follows it at a calm, capped speed,
+   so one hard swipe can't flip a screen in a blink or skip past the next one */
+const FULL=1100;/* ms: the fastest one full screen change can be */
+let goal=0,chase=null,chaseT=0,lockT=0;
+function follow(){if(chase)return;chaseT=performance.now();
+  const step=now=>{const dt=Math.min(120,now-chaseT);chaseT=now;const d=goal-pos,a=Math.abs(d);
+    if(a<.002){pos=goal;chase=null;render();return}
+    pos+=Math.sign(d)*Math.min(a*(1-Math.exp(-dt/170)),dt/FULL);render();chase=requestAnimationFrame(step)};
+  chase=requestAnimationFrame(step)}
+function settleWheel(){if(lockT)return;if(within(goal)){base=clamp(Math.round(goal),0,MAX);return}
+  const d=goal-base;goal=clamp(d>.08?base+1:(d<-.08?base-1:base),0,MAX);if(goal!==base)lockT=performance.now();base=goal;follow()}
 function startGesture(){stop();clearTimeout(settleT);base=clamp(Math.round(pos),0,MAX)}
 
 /* can an inner text panel still scroll this way? */
@@ -101,14 +112,22 @@ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 addEventListener('wheel',e=>{
   if(e.ctrlKey)return;
   const dy=e.deltaMode===1?e.deltaY*16:(e.deltaMode===2?e.deltaY*H:e.deltaY);if(!dy||Math.abs(dy)<Math.abs(e.deltaX))return;
-  const now=performance.now(),gap=now-lastT;lastT=now;hist.push(Math.abs(dy));if(hist.length>16)hist.shift();
-  let fresh=gap>200;if(!fresh&&hist.length>=8){fresh=avg(hist.slice(-4))>avg(hist.slice(-8,-4))*1.3+1}
+  const now=e.timeStamp||performance.now(),gap=now-lastT;lastT=now;hist.push(Math.abs(dy));if(hist.length>16)hist.shift();
+  let fresh=gap>220;if(!fresh&&hist.length>=8){fresh=avg(hist.slice(-4))>avg(hist.slice(-8,-4))*1.3+1}
   if(fresh)owner=panelCan(e.target,Math.sign(dy))?'panel':'deck';
   if(owner==='panel')return;
   e.preventDefault();
-  if(fresh)startGesture();else{stop();clearTimeout(settleT)}
-  pos=clamp(pos+dy/(H*.55),Math.max(0,base-1),Math.min(MAX,base+1));draw();
-  settleT=setTimeout(settle,150);
+  /* one swipe = one step. After a step, ignore the rest of that swipe until it has gone quiet (or it's clearly a new push) */
+  if(lockT){const done=!chase||Math.abs(goal-pos)<.12,quiet=gap>220,push=now-lockT>FULL+250&&(fresh||Math.abs(dy)>=60);
+    if(!done||!(quiet||push))return;lockT=0;base=clamp(Math.round(goal),0,MAX)}
+  if(anim){stop();goal=pos}else if(!chase)goal=pos;
+  if(fresh&&!chase)base=clamp(Math.round(goal),0,MAX);
+  clearTimeout(settleT);
+  goal=clamp(goal+dy/(H*.9),Math.max(0,base-1),Math.min(MAX,base+1));
+  const m=goal-base,to=base+Math.sign(m),cross=!within(goal)||(Number.isInteger(goal)&&steps[goal][0]!==steps[base][0]);
+  if(m&&Math.abs(m)>=(cross?.35:1)){goal=clamp(to,0,MAX);base=goal;lockT=now}
+  else settleT=setTimeout(settleWheel,220);
+  follow();
 },{passive:false});
 
 /* touch */
@@ -130,7 +149,7 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
   if(k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey))d=1;else if(k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey))d=-1;
   else if(k==='Home'){e.preventDefault();goTo(0);return}else if(k==='End'){e.preventDefault();goTo(MAX);return}
   if(!d||panelCan(document.activeElement,d))return;e.preventDefault();
-  const tgt=clamp((anim?base:Math.round(pos))+d,0,MAX);base=tgt-d;animateTo(tgt)});
+  const tgt=clamp((anim?dest:chase?goal:Math.round(pos))+d,0,MAX);base=tgt-d;animateTo(tgt)});
 
 /* in-page links (#quote, /#colors) */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
