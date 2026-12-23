@@ -184,7 +184,16 @@ footer h4{color:#fff;margin:0 0 12px;font-size:15px}
 .mbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;display:none;gap:8px;background:rgba(7,11,20,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:8px}
 .mbar a{flex:1;text-align:center;padding:12px 6px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px;color:var(--ink);background:var(--night-3)}
 .mbar a.hot{background:var(--gold);color:#1b1306}
-@media (max-width:760px){.mbar{display:flex}}
+.mbar{display:flex}
+/* tablets and computers: the same Call / Text / Quote buttons, as a compact bar in the bottom right corner */
+@media (min-width:761px){
+  .mbar{left:auto;right:18px;bottom:16px;box-shadow:0 14px 40px -12px rgba(0,0,0,.8)}
+  .mbar a{flex:0 0 auto;padding:11px 18px;white-space:nowrap}
+  .mbar a:hover{background:#1f2a45;color:#fff}
+  .mbar a.hot:hover{background:var(--gold-2);color:#1b1306}
+}
+@media (max-width:760px){.mbar .num-w{display:none}}
+@media print{.mbar{display:none}}
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}

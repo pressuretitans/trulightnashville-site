@@ -212,3 +212,12 @@ html.flow .holidays .rail i b{will-change:transform}
 html.flow .rv{transform:translate3d(0,14px,0);transition:opacity .55s ease-out,transform .55s ease-out}
 html.flow .rv.in{transform:none}
 html.flow .screen+.screen{box-shadow:0 -24px 40px -10px rgba(3,5,11,.9)}
+
+/* keep every desktop screen clear of the always-on contact bar */
+html.deck .screen{padding-bottom:84px}
+html.deck .screen .scroll-y{max-height:calc(100svh - 178px)}
+html.deck .hero{padding-bottom:12vh}
+html.deck .colors .view{aspect-ratio:auto;width:100%;max-height:none;height:max(330px,calc(100svh - 430px))}
+html.deck .colors .view img{object-position:50% 62%}
+html.deck .colors .lab{grid-template-columns:1.2fr .8fr}
+html.flow .screen .wrap.scroll-y{padding-right:22px}
